@@ -80,6 +80,9 @@ body:before,body:after{content:'';position:fixed;z-index:-1;pointer-events:none;
 
 #publicRooms{display:none;position:fixed;right:clamp(12px,4vw,65px);top:50%;transform:translateY(-35%);width:265px;padding:18px;border:1px solid #eac778;border-radius:20px;background:linear-gradient(145deg,#102b52ee,#07152bee);box-shadow:0 15px 45px #0008;color:white;z-index:4;backdrop-filter:blur(12px)}
 #publicRooms.visible{display:block} #publicRooms h2{margin:0 0 4px;font-size:22px;color:#ffe1a0} #publicRooms p{font-size:12px;margin:0 0 12px;color:#c6dafa}.room-row{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff26;padding:8px 0;gap:8px}.room-row small{display:block;color:#b9d6f5;font-size:12px}.room-row button{margin:0;min-width:75px;padding:8px;font-size:13px}.room-row button:disabled{background:#394b64;color:#fff;opacity:1}.room-state{font-size:11px;color:#bad5ec} @media(min-width:1050px){#menu.show,#online.show{padding-right:290px}} @media(max-width:1049px){#publicRooms{position:relative;right:auto;top:auto;transform:none;width:min(92vw,480px);margin:18px auto}}
+
+.identity{display:grid;gap:7px;width:min(100%,380px);padding:15px 20px;margin:0 0 24px;background:#092345dc;border:1px solid #f8d286;border-radius:16px;box-shadow:0 6px 15px #123b6b66;text-align:center}.identity label{font-weight:800;color:#ffe3a0}.identity input{width:100%;font-size:19px;letter-spacing:normal;text-transform:none;padding:10px;background:#f2f8ff;color:#102b52}.identity small{font-size:12px;color:#d3eaff}.identity input:focus{outline:3px solid #ffda85}
+.table-stage{position:relative;isolation:isolate;width:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 20px 30px;perspective:950px}.table-rim{position:absolute;inset:12px 3% 24px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#257d9a,#123d67 65%,#092745);border:9px solid #d9a74e;box-shadow:0 5px 0 #9c651e,0 12px 0 #56390e,0 23px 0 #132e4b,0 34px 25px #0008,inset 0 0 0 4px #ffe5a0,inset 0 0 35px #051d3b;transform:rotateX(30deg);z-index:-1}.table-rim:after{content:'ZUNO';position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(40px,10vw,100px);font-weight:900;font-style:italic;color:#b7e8ff18;letter-spacing:.12em}.table-stage .area{position:relative;z-index:1;margin:16px 0;transform:none}.table-stage .opps{position:relative;z-index:2}.table-stage .opp{max-width:190px;overflow-wrap:anywhere;box-shadow:0 5px 0 #071b35,0 8px 12px #0005}.table-stage .opp.active{outline:2px solid #ffe29a;box-shadow:0 0 18px #ffd66c99}.table-stage .label{position:relative}.lobby-person{display:flex;justify-content:space-between;gap:20px;padding:9px 0;border-top:1px solid #ffffff30;overflow-wrap:anywhere}.lobby-person small{color:#ffdf91}.players{width:min(100%,380px)}#myName{color:#ffe6a8;overflow-wrap:anywhere;text-align:center}@media(max-width:600px){.table-stage{padding:15px 5px 25px;min-height:250px}.table-rim{inset:10px 0 15px;border-width:5px}.table-stage .opp{min-width:75px;max-width:120px}.table-stage .area{gap:22px}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -88,9 +91,10 @@ body:before,body:after{content:'';position:fixed;z-index:-1;pointer-events:none;
 
 <div id="menu" class="screen show">
   <div class="eyebrow">ENTER THE SKY REALMS</div><h2>Choose your adventure</h2>
+  <div class="identity"><label for="playerName">Your player name</label><input id="playerName" maxlength="24" placeholder="Enter your name" autocomplete="nickname"><small id="nameHint" aria-live="polite">Enter your name before joining a game.</small></div>
   <div class="choices">
-    <div class="choice" onclick="showScreen('modes')"><div class="mode-icon">⚔</div><h2>Vs computer</h2><p>Play alone against bots.</p></div>
-    <div class="choice" onclick="showScreen('online')"><div class="mode-icon">♛</div><h2>Online with friends</h2><p>Create a room code, or join your friend's code.</p></div>
+    <div class="choice" onclick="if(requireName())showScreen('modes')"><div class="mode-icon">⚔</div><h2>Vs computer</h2><p>Play alone against bots.</p></div>
+    <div class="choice" onclick="if(requireName())showScreen('online')"><div class="mode-icon">♛</div><h2>Online with friends</h2><p>Create a room code, or join your friend's code.</p></div>
   </div>
 </div>
 
@@ -104,7 +108,7 @@ body:before,body:after{content:'';position:fixed;z-index:-1;pointer-events:none;
 <div id="counts" class="screen">
   <h2>How many players? (2 - 7)</h2>
   <div class="count-row" id="countList"></div>
-  <button onclick="showScreen('modes')">← Back</button>
+  <button onclick="if(requireName())showScreen('modes')">← Back</button>
 </div>
 
 <div id="online" class="screen">
@@ -138,7 +142,7 @@ body:before,body:after{content:'';position:fixed;z-index:-1;pointer-events:none;
     <span id="sideInfo" style="margin-left:10px;"></span>
   </div>
   <div id="status"></div>
-  <div class="opps" id="opps"></div>
+  <div class="table-stage"><div class="table-rim" aria-hidden="true"></div><div class="opps" id="opps"></div>
   <div class="area">
     <div>
       <div class="pile-label">Draw</div>
@@ -150,7 +154,7 @@ body:before,body:after{content:'';position:fixed;z-index:-1;pointer-events:none;
     </div>
   </div>
   <div class="label">Current color: <span class="current-color" id="curColor"></span></div>
-  <div class="label">You</div>
+  </div><div class="label" id="myName">You</div>
   <div class="hand" id="myHand"></div>
   <div>
     <button id="btnDraw" onclick="humanDraw()">Draw</button>
@@ -286,7 +290,7 @@ function startGame(n) {
   seatConn = Array.from({ length: N }, (_, p) => p === 0 ? null : (joined[p - 1] ? joined[p - 1].conn : null));
   seatTokens = Array.from({ length: N }, (_, p) => p === 0 ? null : (joined[p - 1] ? joined[p - 1].token : null));
   isBot = Array.from({ length: N }, (_, p) => p > 0 && !seatConn[p]);
-  names = Array.from({ length: N }, (_, p) => p === 0 ? 'Host' : (joined[p - 1] ? joined[p - 1].name : 'Bot ' + p));
+  names = Array.from({ length: N }, (_, p) => p === 0 ? playerName : (joined[p - 1] ? joined[p - 1].name : 'Bot ' + p));
   alive = Array(N).fill(true);
   unoCalled = Array(N).fill(false);
   deck = buildDeck(); discard = []; hands = Array.from({ length: N }, () => []);
@@ -470,6 +474,7 @@ function renderView(v) {
   lastView = v;
   const me = v.seat;
   const nm = p => p === me ? 'You' : v.names[p];
+  document.getElementById('myName').textContent = v.names[me] + ' (You)';
   document.getElementById('modeName').textContent = MODES[v.mode].name;
   document.getElementById('sideInfo').textContent = v.mode === 'flip' ? 'Side: ' + v.side.toUpperCase() : '';
   document.getElementById('curColor').style.background = COLORCSS[v.currentColor] || '#888';
@@ -480,7 +485,7 @@ function renderView(v) {
     if (p === me) continue;
     const cnt = v.counts[p];
     opps += `<div class="opp ${v.turn === p && !v.gameOver ? 'active' : ''} ${v.alive[p] ? '' : 'out'}">` +
-      `<div>${nm(p)}${v.isBot[p] ? ' 🤖' : ''}${v.alive[p] ? '' : ' (OUT)'}</div>` +
+      `<div>${escapeHTML(nm(p))}${v.isBot[p] ? ' 🤖' : ''}${v.alive[p] ? '' : ' (OUT)'}</div>` +
       `<div class="backs">${'<span class="mini"></span>'.repeat(Math.min(cnt, 25))}</div>` +
       `<div>${cnt} cards</div></div>`;
   }
@@ -500,7 +505,7 @@ function renderView(v) {
 
   document.getElementById('btnDraw').disabled = !myTurn;
   document.getElementById('btnUno').disabled = !v.canCallUno;
-  document.getElementById('log').innerHTML = v.log.map(l => l + '<br>').join('');
+  document.getElementById('log').innerHTML = v.log.map(l => escapeHTML(l) + '<br>').join('');
   document.getElementById('log').scrollTop = 1e9;
 }
 
@@ -561,11 +566,13 @@ function buildMenus() {
 function chooseMode(m) { mode = m; showScreen('counts'); }
 
 function startLocal(n) {
+  if (!requireName()) return;
   isHost = true; peer = null; joined = [];
   startGame(n);
 }
 
 function createRoom(publicCode = null) {
+  if (!requireName()) return;
   leaving = false;
   isHost = true; joined = []; started = false;
   roomCode = publicCode || randomCode();
@@ -582,12 +589,10 @@ function createRoom(publicCode = null) {
     c.on('open', () => {
       if (started) return;
       if (joined.length >= 6) { c.send({type:'error',msg:'Room is full.'}); setTimeout(()=>c.close(),500); return; }
-      joined.push({ conn: c, name: 'Player ' + (joined.length + 2), token: null });
-      renderLobby();
-      broadcastLobby();
+      // Admission happens after the named hello message.
     });
     c.on('data', msg => {
-      if (msg.type === 'hello') { onHello(c, msg.token); return; }
+      if (msg.type === 'hello') { onHello(c, msg.token, msg.name); return; }
       if (msg.type === 'action' && started) handleAction(seatOf(c), msg.action);
     });
     c.on('close', () => onLeave(c));
@@ -598,10 +603,13 @@ function seatOf(c) { return seatConn.indexOf(c); }
 
 // Host: a player identifies themselves by token. After the game starts, a dropped
 // player with the same token gets their seat back.
-function onHello(c, token) {
+function onHello(c, token, name) {
   if (!started) {
-    const j = joined.find(x => x.conn === c);
-    if (j) j.token = token;
+    const clean = cleanName(name);
+    if (!clean || typeof token !== 'string' || !token) { c.send({type:'error',msg:'Enter a player name and use the updated game.'}); setTimeout(()=>c.close(),500); return; }
+    if (joined.some(x=>x.conn===c)) return;
+    if (joined.length >= 6) { c.send({type:'error',msg:'Room is full.'}); setTimeout(()=>c.close(),500); return; }
+    joined.push({conn:c,name:clean,token}); renderLobby(); broadcastLobby();
     return;
   }
   const p = seatTokens.indexOf(token);
@@ -632,6 +640,7 @@ function onLeave(c) {
 }
 
 function joinRoom(publicCode = null) {
+  if (!requireName()) return;
   const code = publicCode || document.getElementById('joinCode').value.trim().toUpperCase();
   if (code.length !== 5) { alert('Enter the 5-letter room code.'); return; }
   leaving = false;
@@ -664,7 +673,7 @@ function connectToHost(code) {
   if (!peer || peer.destroyed) return;
   if (myConn) { try { myConn.close(); } catch (e) {} }
   myConn = peer.connect('UNO-' + code, { reliable: true });
-  myConn.on('open', () => { reconnects = 0; myConn.send({ type: 'hello', token: myToken }); });
+  myConn.on('open', () => { reconnects = 0; myConn.send({ type: 'hello', token: myToken, name: playerName }); });
   myConn.on('data', onClientData);
   myConn.on('close', () => {
     if (leaving) return;
@@ -715,7 +724,7 @@ function setLobbyMode(m) {
 
 function renderLobby() {
   if (isHost) {
-    lobbyNames = ['Host', ...joined.map(j => j.name)];
+    lobbyNames = [playerName, ...joined.map(j => j.name)];
     document.getElementById('roomCode').innerHTML = publicName(roomCode) ? `<div class="code">${publicName(roomCode)}</div>` : `Room code: <div class="code">${roomCode}</div>`;
     document.getElementById('lobbyModes').innerHTML = Object.entries(MODES).map(([k, m]) =>
       `<div class="choice ${mode === k ? 'selected' : ''}" style="width:auto;font-size:16px;padding:8px 12px" onclick="setLobbyMode('${k}')">${m.name}</div>`).join('');
@@ -727,12 +736,12 @@ function renderLobby() {
     document.getElementById('lobbyModes').innerHTML = `<b>Mode: ${MODES[mode].name}</b>`;
   }
   document.getElementById('lobbyPlayers').innerHTML =
-    '<b>Players (' + lobbyNames.length + '/7)</b><br>' + lobbyNames.join('<br>');
+    '<b>Players (' + lobbyNames.length + '/7)</b>' + lobbyNames.map((n,i)=>`<div class="lobby-person"><span>${escapeHTML(n)}</span><small>${i===0?'HOST':'READY'}</small></div>`).join('');
 }
 
 function broadcastLobby() {
   const ids = [peer.id, ...joined.map(x => x.conn.peer)];
-  for (const j of joined) j.conn.send({ type: 'lobby', names: ['Host', ...joined.map(x => x.name)], mode, ids });
+  for (const j of joined) j.conn.send({ type: 'lobby', names: [playerName, ...joined.map(x => x.name)], mode, ids });
 }
 
 function startOnline() {
@@ -826,6 +835,7 @@ function paintRooms(){
  }).join('');
 }
 function enterPublic(i){
+ if(!requireName())return;
  if(joiningPublic||!['empty','open'].includes(roomStates[i].status))return;
  joiningPublic=true;paintRooms();
  if(roomStates[i].status==='empty')createRoom(publicCodes[i]);else joinRoom(publicCodes[i]);
@@ -852,6 +862,13 @@ function scanRooms(){
 }
 const originalLeave=leaveGame;
 leaveGame=function(){joiningPublic=false;originalLeave();roomStates.forEach((r,i)=>roomStates[i]={status:'checking',count:null});paintRooms();scanRooms();};
+let playerName='';
+function cleanName(n){return typeof n==='string'?n.trim().replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24).trim():'';}
+function escapeHTML(n){return String(n).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const nameInput=document.getElementById('playerName');
+try{nameInput.value=sessionStorage.getItem('zunoPlayerName')||'';}catch(e){}
+function requireName(){const n=cleanName(nameInput.value);if(!n){showScreen('menu');document.getElementById('nameHint').textContent='Please enter your name first.';nameInput.focus();return false;}playerName=n;nameInput.value=n;try{sessionStorage.setItem('zunoPlayerName',n);}catch(e){}return true;}
+nameInput.addEventListener('input',()=>{document.getElementById('nameHint').textContent='Enter your name before joining a game.';});
 buildMenus();paintRooms();document.getElementById('publicRooms').classList.add('visible');scanRooms();setInterval(scanRooms,5000);
 </script>
 </body>
