@@ -1,0 +1,47 @@
+ZUNO 3D — GLOBAL LIVE COUNTER SETUP
+
+No setup is needed for the public-room counter: it uses the game's existing PeerJS room checks. It counts connected human players in public rooms, not bots or reserved seats. Unknown rooms show partial totals rather than a false zero. The global visitor count (including main menu visitors, private rooms and computer games) requires your own Firebase project.
+
+1. Open https://console.firebase.google.com/ and create a project or use your existing project.
+2. Register a Web app in Project settings > Your apps. Copy its Firebase configuration object. Do not share service account keys or administrator credentials.
+3. Under Authentication > Sign-in method, enable Anonymous sign-in.
+4. Create a Realtime Database in locked mode. In the database Rules tab, merge the following rules with any existing rules. For a new project used only for this game, you can paste them as-is:
+
+{
+  "rules": {
+    "zunoPresenceV1": {
+      ".read": "auth != null",
+      "$uid": {
+        "$connection": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['state'])",
+          "state": {
+            ".validate": "newData.isString() && (newData.val() === 'menu' || newData.val() === 'waiting' || newData.val() === 'playing')"
+          },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}
+
+5. Open ZUNO_3D_Live_Online_Counter.html in a text editor. Search for:
+   window.ZUNO_FIREBASE_CONFIG = null;
+   Replace null with the Web app configuration object. Make sure databaseURL is included (copy it from your Realtime Database console if necessary). Example structure only:
+   window.ZUNO_FIREBASE_CONFIG = {
+     apiKey: "YOUR_WEB_API_KEY",
+     authDomain: "YOUR_PROJECT.firebaseapp.com",
+     databaseURL: "YOUR_ACTUAL_REALTIME_DATABASE_URL",
+     projectId: "YOUR_PROJECT_ID",
+     appId: "YOUR_WEB_APP_ID"
+   };
+   Use actual project values, not the example strings.
+6. Save and upload the configured HTML as index.html to GitHub Pages. In Firebase Authentication settings, add your GitHub Pages hostname to authorized domains if needed. Use HTTPS.
+7. Open the site on two separate browser profiles or devices. Confirm Online players increases, joining a lobby changes Waiting, starting a match changes Playing and leaving or closing the page reduces the appropriate count after disconnect detection. Same anonymous browser identity across multiple tabs counts once; distinct browser identities may belong to the same person.
+
+The global counter uses Firebase's anonymous authentication, real-time subscriptions and server-side onDisconnect cleanup. Only connection state (menu/waiting/playing) is stored, not player names, chat or voice data. Public room occupancy still comes from PeerJS. This is client-reported presence, not a tamper-proof analytics system. An internet connection is required; quotas and network errors can affect availability. If Firebase is unconfigured or unavailable, the public-room counter remains available when PeerJS responds.
+
+Official setup docs:
+https://firebase.google.com/docs/web/setup
+https://firebase.google.com/docs/auth/web/anonymous-auth
+https://firebase.google.com/docs/database/web/offline-capabilities
